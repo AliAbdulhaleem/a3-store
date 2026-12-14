@@ -1,10 +1,10 @@
 import { Search, X } from 'lucide';
-import { SAMPLE_APPS, type StoreApp } from '../data/sample.ts';
+import type { StoreApp } from '../data/catalog.ts';
 import { createAppGridCard } from '../components/appCard.ts';
 import { createMobileTopBar } from '../components/chrome.ts';
 import { lucideIcon } from '../components/icon.ts';
 
-export function renderSearchView(apps: readonly StoreApp[] = SAMPLE_APPS): HTMLElement {
+export function renderSearchView(apps: readonly StoreApp[]): HTMLElement {
   const container = document.createElement('div');
   container.className = 'view view-search';
 
@@ -35,6 +35,14 @@ export function renderSearchView(apps: readonly StoreApp[] = SAMPLE_APPS): HTMLE
   const updateResults = (): void => {
     const query = input.value.trim().toLowerCase();
     clearBtn.hidden = query.length === 0;
+
+    if (apps.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'card empty-state';
+      empty.textContent = 'No apps published in the catalog yet.';
+      results.replaceChildren(empty);
+      return;
+    }
 
     const matched = query
       ? apps.filter((app) =>

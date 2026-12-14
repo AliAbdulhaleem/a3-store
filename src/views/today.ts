@@ -1,4 +1,4 @@
-import { SAMPLE_APPS, type StoreApp } from '../data/sample.ts';
+import type { StoreApp } from '../data/catalog.ts';
 import { navigate } from '../router.ts';
 import { createAppRow } from '../components/appCard.ts';
 import { createMobileTopBar } from '../components/chrome.ts';
@@ -13,7 +13,7 @@ function getTodayEyebrow(): string {
     .toUpperCase();
 }
 
-export function renderTodayView(apps: readonly StoreApp[] = SAMPLE_APPS): HTMLElement {
+export function renderTodayView(apps: readonly StoreApp[]): HTMLElement {
   const frag = document.createElement('div');
   frag.className = 'view view-today';
 
@@ -25,7 +25,29 @@ export function renderTodayView(apps: readonly StoreApp[] = SAMPLE_APPS): HTMLEl
     })
   );
 
-  const featured = apps.find((a) => a.featured) ?? apps[0];
+  if (apps.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'card empty-state';
+
+    const emptyTitle = document.createElement('h2');
+    emptyTitle.className = 'card-title';
+    emptyTitle.textContent = 'Store is empty';
+
+    const emptyCopy = document.createElement('p');
+    emptyCopy.className = 'card-copy';
+    emptyCopy.textContent =
+      'No apps have been added yet. Add an app folder under apps/ and publish a GitHub Release tagged id@version.';
+
+    empty.append(emptyTitle, emptyCopy);
+    frag.append(empty);
+    return frag;
+  }
+
+  const featured =
+    apps.find((a) => a.featured && a.latestRelease) ??
+    apps.find((a) => a.featured) ??
+    apps[0];
+
   if (featured) {
     const hero = document.createElement('button');
     hero.type = 'button';
@@ -41,7 +63,7 @@ export function renderTodayView(apps: readonly StoreApp[] = SAMPLE_APPS): HTMLEl
 
     const heroKicker = document.createElement('span');
     heroKicker.className = 'hero-kicker';
-    heroKicker.textContent = 'APP OF THE WEEK';
+    heroKicker.textContent = featured.latestRelease ? 'APP OF THE WEEK' : 'COMING SOON';
 
     const heroTitle = document.createElement('span');
     heroTitle.className = 'hero-title';
@@ -106,11 +128,11 @@ export function renderTodayView(apps: readonly StoreApp[] = SAMPLE_APPS): HTMLEl
   const latestCard = document.createElement('div');
   latestCard.className = 'list-card';
 
-  const latestSorted = [...apps].sort(
-    (a, b) =>
-      new Date(b.latestRelease.publishedAt).getTime() -
-      new Date(a.latestRelease.publishedAt).getTime()
-  );
+  const latestSorted = [...apps].sort((a, b) => {
+    const ta = a.latestRelease ? new Date(a.latestRelease.publishedAt).getTime() : -1;
+    const tb = b.latestRelease ? new Date(b.latestRelease.publishedAt).getTime() : -1;
+    return tb - ta;
+  });
 
   for (const app of latestSorted) {
     latestCard.append(createAppRow(app));

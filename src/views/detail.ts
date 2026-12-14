@@ -1,5 +1,11 @@
 import { Check, Share2 } from 'lucide';
-import { formatBytes, SAMPLE_APPS, type InstallMethod, type StoreApp } from '../data/sample.ts';
+import {
+  assetUrl,
+  formatBytes,
+  formatDigest,
+  type InstallMethod,
+  type StoreApp,
+} from '../data/catalog.ts';
 import { navigate, type Route } from '../router.ts';
 import { createGetButton } from '../components/appCard.ts';
 import { createMobileTopBar } from '../components/chrome.ts';
@@ -15,15 +21,13 @@ const INSTALL_GUIDE: Record<InstallMethod, string> = {
   apk: 'Download the APK and tap to install. Android may ask you to allow installs from your browser once.',
   unpacked:
     'Unzip the archive, open chrome://extensions (or brave://extensions), enable Developer mode, and choose Load unpacked.',
-  userscript: 'Install a userscript manager such as Tampermonkey, then open the downloaded script to add it.',
+  userscript:
+    'Install a userscript manager such as Tampermonkey, then open the downloaded script to add it.',
   exe: 'Run the downloaded installer. For unsigned builds, Windows SmartScreen lets you verify the SHA-256 checksum first.',
   zip: 'Extract the ZIP archive to a folder of your choice and run the executable inside.',
 };
 
-export function renderDetailView(
-  id: string,
-  apps: readonly StoreApp[] = SAMPLE_APPS
-): HTMLElement {
+export function renderDetailView(id: string, apps: readonly StoreApp[]): HTMLElement {
   const container = document.createElement('div');
   container.className = 'view view-detail';
 
@@ -45,6 +49,7 @@ export function renderDetailView(
 
   container.dataset.appType = app.type;
   const back = BACK_INFO[app.type];
+  const latest = app.latestRelease;
 
   container.append(
     createMobileTopBar({
@@ -86,7 +91,7 @@ export function renderDetailView(
         await navigator.share({ title: `${app.name} — A³ Store`, url: shareUrl });
         return;
       } catch {
-        // User cancelled or share unsupported; fall back to clipboard
+        // Fall back to clipboard
       }
     }
     try {
@@ -109,8 +114,8 @@ export function renderDetailView(
   stats.className = 'detail-stats';
 
   const statItems: readonly { label: string; value: string }[] = [
-    { label: 'VERSION', value: app.latestRelease.version },
-    { label: 'SIZE', value: formatBytes(app.latestRelease.sizeBytes) },
+    { label: 'VERSION', value: latest ? latest.version : 'None' },
+    { label: 'SIZE', value: latest ? formatBytes(latest.asset.size) : '—' },
     { label: 'REQUIRES', value: app.platforms[0] ?? '—' },
   ];
 
@@ -130,29 +135,36 @@ export function renderDetailView(
     stats.append(cell);
   }
 
-  // Preview screenshots strip
-  const previewSec = document.createElement('section');
-  previewSec.className = 'section-block';
-  const previewTitle = document.createElement('h2');
-  previewTitle.className = 'section-title';
-  previewTitle.textContent = 'Preview';
+  container.append(hero, stats);
 
-  const previewStrip = document.createElement('div');
-  previewStrip.className = 'preview-strip';
-  for (let i = 1; i <= 3; i += 1) {
-    const shot = document.createElement('div');
-    shot.className = `preview-shot preview-shot--${app.type}`;
-    shot.setAttribute('aria-label', `${app.name} preview ${i}`);
-    previewStrip.append(shot);
+  // Preview screenshots strip
+  if (app.screenshots.length > 0) {
+    const previewSec = document.createElement('section');
+    previewSec.className = 'section-block';
+    const previewTitle = document.createElement('h2');
+    previewTitle.className = 'section-title';
+    previewTitle.textContent = 'Preview';
+
+    const previewStrip = document.createElement('div');
+    previewStrip.className = 'preview-strip';
+    app.screenshots.forEach((shotPath, index) => {
+      const img = document.createElement('img');
+      img.className = 'preview-shot-img';
+      img.src = assetUrl(shotPath);
+      img.alt = `${app.name} screenshot ${index + 1}`;
+      img.loading = 'lazy';
+      previewStrip.append(img);
+    });
+    previewSec.append(previewTitle, previewStrip);
+    container.append(previewSec);
   }
-  previewSec.append(previewTitle, previewStrip);
 
   // Description & What's New
   const aboutSec = document.createElement('section');
   aboutSec.className = 'card detail-card';
   const aboutTitle = document.createElement('h2');
   aboutTitle.className = 'card-title';
-  aboutTitle.textContent = 'About this release';
+  aboutTitle.textContent = 'About this app';
   const aboutCopy = document.createElement('p');
   aboutCopy.className = 'detail-body';
   aboutCopy.textContent = app.description;
@@ -162,7 +174,9 @@ export function renderDetailView(
   whatsNewTitle.textContent = "What's New";
   const whatsNewCopy = document.createElement('p');
   whatsNewCopy.className = 'detail-body';
-  whatsNewCopy.textContent = app.latestRelease.whatsNew;
+  whatsNewCopy.textContent = latest
+    ? latest.whatsNew
+    : 'No release has been published for this app yet.';
 
   aboutSec.append(aboutTitle, aboutCopy, whatsNewTitle, whatsNewCopy);
 
@@ -174,7 +188,18 @@ export function renderDetailView(
   verifyTitle.textContent = 'Verify';
   const hashBox = document.createElement('code');
   hashBox.className = 'hash-code';
-  hashBox.textContent = app.latestRelease.digest.replace(/^sha256:/, 'SHA-256 ');
+  hashBox.textContent = latest
+    ? formatDigest(latest.asset.digest)
+    : 'No release file to verify yet.';
+
+  if (latest) {
+    const dlMeta = document.createElement('p');
+    dlMeta.className = 'setting-note';
+    dlMeta.textContent = `File: ${latest.asset.name} · ${latest.asset.download_count} downloads`;
+    verifySec.append(verifyTitle, hashBox, dlMeta);
+  } else {
+    verifySec.append(verifyTitle, hashBox);
+  }
 
   const installTitle = document.createElement('h3');
   installTitle.className = 'detail-subhead';
@@ -182,8 +207,7 @@ export function renderDetailView(
   const installCopy = document.createElement('p');
   installCopy.className = 'detail-body';
   installCopy.textContent = INSTALL_GUIDE[app.install];
-
-  verifySec.append(verifyTitle, hashBox, installTitle, installCopy);
+  verifySec.append(installTitle, installCopy);
 
   // Older versions
   const olderSec = document.createElement('section');
@@ -195,7 +219,9 @@ export function renderDetailView(
   if (app.olderReleases.length === 0) {
     const none = document.createElement('p');
     none.className = 'card-copy';
-    none.textContent = 'This is the first release.';
+    none.textContent = latest
+      ? 'This is the first published release.'
+      : 'No older releases available.';
     olderSec.append(olderTitle, none);
   } else {
     const list = document.createElement('ul');
@@ -203,17 +229,24 @@ export function renderDetailView(
     for (const rel of app.olderReleases) {
       const item = document.createElement('li');
       item.className = 'older-item';
-      const ver = document.createElement('span');
-      ver.textContent = `v${rel.version} · ${formatBytes(rel.sizeBytes)}`;
+
+      const link = document.createElement('a');
+      link.className = 'inline-link';
+      link.href = rel.asset.browser_download_url;
+      link.download = rel.asset.name;
+      link.rel = 'noopener';
+      link.textContent = `v${rel.version} · ${rel.asset.name} (${formatBytes(rel.asset.size)})`;
+
       const note = document.createElement('span');
       note.className = 'older-note';
       note.textContent = rel.whatsNew;
-      item.append(ver, note);
+
+      item.append(link, note);
       list.append(item);
     }
     olderSec.append(olderTitle, list);
   }
 
-  container.append(hero, stats, previewSec, aboutSec, verifySec, olderSec);
+  container.append(aboutSec, verifySec, olderSec);
   return container;
 }

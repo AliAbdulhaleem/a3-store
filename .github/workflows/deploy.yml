@@ -1,9 +1,13 @@
 name: Deploy A³ Store
 
 on:
+  release:
+    types: [published, edited, unpublished, deleted]
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: '0 3 * * *'
 
 permissions:
   contents: read
@@ -29,6 +33,12 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Build catalog from GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: node scripts/build-catalog.mjs
 
       - name: Build site
         run: npm run build

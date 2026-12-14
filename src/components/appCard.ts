@@ -1,5 +1,10 @@
 import { Check } from 'lucide';
-import { formatBytes, type StoreApp } from '../data/sample.ts';
+import {
+  formatBytes,
+  hasAppUpdate,
+  recordAppDownload,
+  type StoreApp,
+} from '../data/catalog.ts';
 import { navigate } from '../router.ts';
 import { createAppBadge, lucideIcon } from './icon.ts';
 
@@ -9,14 +14,24 @@ const TYPE_LABEL: Record<StoreApp['type'], string> = {
   program: 'Windows',
 };
 
-export function createGetButton(app: StoreApp): HTMLButtonElement {
+export function createGetButton(app: StoreApp): HTMLElement {
+  if (!app.latestRelease) {
+    const badge = document.createElement('span');
+    badge.className = 'no-release-pill';
+    badge.textContent = 'Soon';
+    badge.setAttribute('aria-label', `${app.name} has no published release yet`);
+    return badge;
+  }
+
+  const release = app.latestRelease;
+  const isUpdate = hasAppUpdate(app);
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'get-btn';
-  button.setAttribute('aria-label', `Get ${app.name}`);
+  button.setAttribute('aria-label', `${isUpdate ? 'Update' : 'Get'} ${app.name}`);
 
   const label = document.createElement('span');
-  label.textContent = 'GET';
+  label.textContent = isUpdate ? 'UPDATE' : 'GET';
   button.append(label);
 
   button.addEventListener('click', (event) => {
@@ -26,14 +41,15 @@ export function createGetButton(app: StoreApp): HTMLButtonElement {
     button.classList.add('is-started');
     button.setAttribute('aria-label', `Download started for ${app.name}`);
     button.replaceChildren(lucideIcon(Check, 16));
+    recordAppDownload(app.id, release.version);
 
-    // In Phase 3+, this triggers the real GitHub Release browser_download_url
-    if (app.latestRelease.downloadUrl.startsWith('https://')) {
-      const link = document.createElement('a');
-      link.href = app.latestRelease.downloadUrl;
-      link.rel = 'noopener';
-      link.click();
-    }
+    const link = document.createElement('a');
+    link.href = release.asset.browser_download_url;
+    link.download = release.asset.name;
+    link.rel = 'noopener';
+    document.body.append(link);
+    link.click();
+    link.remove();
   });
 
   return button;
@@ -60,13 +76,14 @@ export function createAppRow(app: StoreApp): HTMLElement {
 
   const sub = document.createElement('p');
   sub.className = 'app-row-sub';
-  sub.textContent = `${TYPE_LABEL[app.type]} · ${formatBytes(app.latestRelease.sizeBytes)}`;
+  sub.textContent = app.latestRelease
+    ? `${TYPE_LABEL[app.type]} · ${formatBytes(app.latestRelease.asset.size)}`
+    : `${TYPE_LABEL[app.type]} · No release yet`;
 
   meta.append(title, sub);
   hitArea.append(badge, meta);
 
-  const getBtn = createGetButton(app);
-  row.append(hitArea, getBtn);
+  row.append(hitArea, createGetButton(app));
   return row;
 }
 
@@ -94,13 +111,14 @@ export function createAppGridCard(app: StoreApp): HTMLElement {
 
   const category = document.createElement('p');
   category.className = 'app-row-sub';
-  category.textContent = `${app.category} · v${app.latestRelease.version}`;
+  category.textContent = app.latestRelease
+    ? `${app.category} · v${app.latestRelease.version}`
+    : `${app.category} · No release yet`;
 
   info.append(name, category);
   openTrigger.append(badge, info);
 
-  const getBtn = createGetButton(app);
-  top.append(openTrigger, getBtn);
+  top.append(openTrigger, createGetButton(app));
 
   const tagline = document.createElement('p');
   tagline.className = 'store-card-tagline';
@@ -108,7 +126,9 @@ export function createAppGridCard(app: StoreApp): HTMLElement {
 
   const footer = document.createElement('div');
   footer.className = 'store-card-meta';
-  footer.textContent = `${app.platforms.join(', ')} · ${formatBytes(app.latestRelease.sizeBytes)}`;
+  footer.textContent = app.latestRelease
+    ? `${app.platforms.join(', ')} · ${formatBytes(app.latestRelease.asset.size)}`
+    : `${app.platforms.join(', ')} · Coming soon`;
 
   card.append(top, tagline, footer);
   return card;

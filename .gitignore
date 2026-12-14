@@ -1,5 +1,8 @@
 node_modules/
 dist/
+public/catalog.json
+public/catalog.json.tmp
+public/apps/
 .DS_Store
 Thumbs.db
 *.local

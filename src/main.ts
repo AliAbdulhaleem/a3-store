@@ -1,6 +1,6 @@
 import './styles/tokens.css';
 import './styles/app.css';
-import { SAMPLE_APPS } from './data/sample.ts';
+import { fetchCatalog, type StoreApp } from './data/catalog.ts';
 import { onRouteChange, type Route } from './router.ts';
 import { initThemeAndLogo } from './theme.ts';
 import { createNavigationChrome } from './components/chrome.ts';
@@ -27,6 +27,50 @@ function createFooter(): HTMLElement {
   return footer;
 }
 
+function createSkeletonView(): HTMLElement {
+  const wrap = document.createElement('div');
+  wrap.className = 'skeleton-stack';
+  wrap.setAttribute('aria-busy', 'true');
+  wrap.setAttribute('aria-label', 'Loading store catalog');
+
+  const hero = document.createElement('div');
+  hero.className = 'skeleton-box skeleton-hero';
+  const row = document.createElement('div');
+  row.className = 'skeleton-grid';
+  const b1 = document.createElement('div');
+  b1.className = 'skeleton-box skeleton-tile';
+  const b2 = document.createElement('div');
+  b2.className = 'skeleton-box skeleton-tile';
+  row.append(b1, b2);
+  const list = document.createElement('div');
+  list.className = 'skeleton-box skeleton-list';
+
+  wrap.append(hero, row, list);
+  return wrap;
+}
+
+function createErrorView(message: string, onRetry: () => void): HTMLElement {
+  const card = document.createElement('section');
+  card.className = 'card empty-state';
+
+  const title = document.createElement('h2');
+  title.className = 'card-title';
+  title.textContent = 'Unable to load catalog';
+
+  const copy = document.createElement('p');
+  copy.className = 'card-copy';
+  copy.textContent = message;
+
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'pill-action-btn';
+  btn.textContent = 'Retry';
+  btn.addEventListener('click', onRetry);
+
+  card.append(title, copy, btn);
+  return card;
+}
+
 function mountApp(): void {
   const root = document.getElementById('app');
   if (!root) return;
@@ -48,36 +92,64 @@ function mountApp(): void {
   shell.append(chrome.sidebar, main, chrome.dock);
   root.replaceChildren(shell);
 
-  const renderRoute = (route: Route): void => {
+  let apps: StoreApp[] = [];
+  let loadState: 'loading' | 'ready' | 'error' = 'loading';
+  let errorMessage = '';
+  let currentRoute: Route = { name: 'today' };
+
+  const renderCurrentRoute = (): void => {
+    const route = currentRoute;
+
+    if (route.name === 'settings') {
+      main.replaceChildren(
+        renderSettingsView(() => chrome.syncThemeButtons()),
+        createFooter()
+      );
+      chrome.updateActive(route);
+      return;
+    }
+
+    if (route.name === 'about') {
+      main.replaceChildren(renderAboutView(), createFooter());
+      chrome.updateActive(route);
+      return;
+    }
+
+    if (loadState === 'loading') {
+      main.replaceChildren(createSkeletonView(), createFooter());
+      chrome.updateActive(route);
+      return;
+    }
+
+    if (loadState === 'error') {
+      main.replaceChildren(createErrorView(errorMessage, loadCatalog), createFooter());
+      chrome.updateActive(route);
+      return;
+    }
+
     let view: HTMLElement;
     let activeAppType: 'android' | 'extension' | 'program' | undefined;
 
     switch (route.name) {
       case 'today':
-        view = renderTodayView(SAMPLE_APPS);
+        view = renderTodayView(apps);
         break;
       case 'apps':
-        view = renderCatalogView('android', SAMPLE_APPS);
+        view = renderCatalogView('android', apps);
         break;
       case 'extensions':
-        view = renderCatalogView('extension', SAMPLE_APPS);
+        view = renderCatalogView('extension', apps);
         break;
       case 'programs':
-        view = renderCatalogView('program', SAMPLE_APPS);
+        view = renderCatalogView('program', apps);
         break;
       case 'search':
-        view = renderSearchView(SAMPLE_APPS);
-        break;
-      case 'settings':
-        view = renderSettingsView(() => chrome.syncThemeButtons());
-        break;
-      case 'about':
-        view = renderAboutView();
+        view = renderSearchView(apps);
         break;
       case 'app': {
-        const matched = SAMPLE_APPS.find((a) => a.id === route.id);
+        const matched = apps.find((a) => a.id === route.id);
         activeAppType = matched?.type;
-        view = renderDetailView(route.id, SAMPLE_APPS);
+        view = renderDetailView(route.id, apps);
         break;
       }
     }
@@ -87,7 +159,26 @@ function mountApp(): void {
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   };
 
-  onRouteChange(renderRoute);
+  const loadCatalog = async (): Promise<void> => {
+    loadState = 'loading';
+    renderCurrentRoute();
+    try {
+      const data = await fetchCatalog();
+      apps = data.apps;
+      loadState = 'ready';
+    } catch (err) {
+      loadState = 'error';
+      errorMessage = err instanceof Error ? err.message : 'Unknown error';
+    }
+    renderCurrentRoute();
+  };
+
+  onRouteChange((route) => {
+    currentRoute = route;
+    renderCurrentRoute();
+  });
+
+  void loadCatalog();
 }
 
 mountApp();

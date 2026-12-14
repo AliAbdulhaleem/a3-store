@@ -1,0 +1,12 @@
+{
+  "id": "sample-app",
+  "name": "Sample App",
+  "type": "android",
+  "tagline": "Small tools, carefully made.",
+  "description": "A focused Android utility built for everyday speed, clean typography, and offline-first reliability.",
+  "category": "Productivity",
+  "platforms": ["Android 8.0+"],
+  "install": "apk",
+  "accent": "#5B5BFF",
+  "featured": true
+}

@@ -1,4 +1,4 @@
-import { SAMPLE_APPS, type AppType, type StoreApp } from '../data/sample.ts';
+import type { AppType, StoreApp } from '../data/catalog.ts';
 import { createAppGridCard } from '../components/appCard.ts';
 import { createMobileTopBar } from '../components/chrome.ts';
 
@@ -10,10 +10,7 @@ const SECTION_TITLE: Record<AppType, string> = {
   program: 'Programs',
 };
 
-export function renderCatalogView(
-  type: AppType,
-  apps: readonly StoreApp[] = SAMPLE_APPS
-): HTMLElement {
+export function renderCatalogView(type: AppType, apps: readonly StoreApp[]): HTMLElement {
   const container = document.createElement('div');
   container.className = 'view view-catalog';
 
@@ -24,6 +21,14 @@ export function renderCatalogView(
   let sortMode: SortMode = 'newest';
 
   container.append(createMobileTopBar({ title: SECTION_TITLE[type] }));
+
+  if (filteredByType.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'card empty-state';
+    empty.textContent = `No ${SECTION_TITLE[type].toLowerCase()} published yet.`;
+    container.append(empty);
+    return container;
+  }
 
   const toolbar = document.createElement('div');
   toolbar.className = 'catalog-toolbar';
@@ -48,10 +53,9 @@ export function renderCatalogView(
         if (sortMode === 'name') {
           return a.name.localeCompare(b.name);
         }
-        return (
-          new Date(b.latestRelease.publishedAt).getTime() -
-          new Date(a.latestRelease.publishedAt).getTime()
-        );
+        const ta = a.latestRelease ? new Date(a.latestRelease.publishedAt).getTime() : -1;
+        const tb = b.latestRelease ? new Date(b.latestRelease.publishedAt).getTime() : -1;
+        return tb - ta;
       });
 
     if (visible.length === 0) {

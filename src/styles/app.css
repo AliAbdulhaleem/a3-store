@@ -616,14 +616,21 @@ main {
   text-overflow: ellipsis;
 }
 
-/* App Badge */
-.app-badge {
+/* App Badge & Icon Image */
+.app-badge,
+.app-icon-img {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
   color: #FFFFFF;
   font-weight: 800;
+  object-fit: cover;
+}
+
+.app-icon-img {
+  display: block;
+  border: 1px solid var(--border);
 }
 
 .app-badge--sm {
@@ -678,6 +685,20 @@ main {
 
 :root[data-theme="dark"] .get-btn.is-started {
   color: #111116;
+}
+
+.no-release-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  flex-shrink: 0;
 }
 
 /* Catalog Toolbar & Grid */
@@ -918,11 +939,13 @@ main {
   scrollbar-color: var(--border) transparent;
 }
 
-.preview-shot {
+.preview-shot,
+.preview-shot-img {
   flex: 0 0 132px;
   height: 220px;
   border-radius: 20px;
   border: 1px solid var(--border);
+  object-fit: cover;
   background: linear-gradient(160deg, rgba(91, 91, 255, 0.45), rgba(255, 61, 119, 0.35));
 }
 
@@ -1106,6 +1129,35 @@ main {
   font-weight: 600;
 }
 
+/* Skeleton Loading */
+.skeleton-stack {
+  display: grid;
+  gap: 16px;
+}
+
+.skeleton-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.skeleton-box {
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  opacity: 0.7;
+  animation: a3-pulse 1.4s ease-in-out infinite;
+}
+
+.skeleton-hero { height: 204px; }
+.skeleton-tile { height: 92px; }
+.skeleton-list { height: 220px; }
+
+@keyframes a3-pulse {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 0.9; }
+}
+
 /* Reduced Motion */
 @media (prefers-reduced-motion: reduce) {
   .dock,
@@ -1113,6 +1165,10 @@ main {
   .dock-tab,
   .sidebar-link {
     transition: none;
+  }
+
+  .skeleton-box {
+    animation: none;
   }
 
   .dock.is-shrunk {

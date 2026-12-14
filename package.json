@@ -6,6 +6,8 @@
   "description": "A³ Store — personal PWA app store",
   "scripts": {
     "dev": "vite",
+    "catalog": "node scripts/build-catalog.mjs",
+    "catalog:local": "node scripts/build-catalog.mjs --skip-fetch",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview"
   },
