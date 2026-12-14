@@ -1,5 +1,9 @@
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
+
+const BASE_PATH = '/a3-store/';
 
 function extractInlineScripts(html: string): string[] {
   const scripts: string[] = [];
@@ -47,6 +51,8 @@ function cspHashPlugin(): Plugin {
           "style-src 'self'",
           "img-src 'self' data: blob:",
           "connect-src 'self'",
+          "worker-src 'self'",
+          "manifest-src 'self'",
           "object-src 'none'",
           "base-uri 'self'",
           "form-action 'none'",
@@ -80,7 +86,73 @@ function cspHashPlugin(): Plugin {
   };
 }
 
+function collectShellFiles(dir: string, rootDir: string): string[] {
+  if (!fs.existsSync(dir)) return [];
+  const results: string[] = [];
+  const entries = fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) =>
+    a.name.localeCompare(b.name)
+  );
+  for (const entry of entries) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      results.push(...collectShellFiles(full, rootDir));
+    } else if (entry.isFile() && !entry.name.endsWith('.map')) {
+      results.push(path.relative(rootDir, full).split(path.sep).join('/'));
+    }
+  }
+  return results;
+}
+
+function swPrecachePlugin(): Plugin {
+  let outDir = 'dist';
+
+  return {
+    name: 'a3-sw-precache',
+    apply: 'build',
+    configResolved(config) {
+      outDir = path.resolve(config.root, config.build.outDir);
+    },
+    closeBundle() {
+      const swPath = path.join(outDir, 'sw.js');
+      if (!fs.existsSync(swPath)) {
+        throw new Error('Build failed: dist/sw.js was not emitted');
+      }
+
+      const shellRelFiles = [
+        'index.html',
+        'manifest.webmanifest',
+        ...collectShellFiles(path.join(outDir, 'assets'), outDir),
+        ...collectShellFiles(path.join(outDir, 'icons'), outDir),
+      ].filter((rel) => fs.existsSync(path.join(outDir, rel)));
+
+      const hash = crypto.createHash('sha256');
+      for (const rel of shellRelFiles) {
+        hash.update(rel);
+        hash.update(fs.readFileSync(path.join(outDir, rel)));
+      }
+      const buildId = hash.digest('hex').slice(0, 8);
+
+      const precacheUrls = [
+        BASE_PATH,
+        ...shellRelFiles.map((rel) => `${BASE_PATH}${rel}`),
+      ];
+
+      let swSource = fs.readFileSync(swPath, 'utf8');
+      if (!swSource.includes('__A3_BUILD_ID__') || !swSource.includes('/* __A3_PRECACHE_ASSETS__ */ null')) {
+        throw new Error('Build failed: sw.js is missing precache placeholders');
+      }
+
+      swSource = swSource
+        .replace('__A3_BUILD_ID__', buildId)
+        .replace('/* __A3_PRECACHE_ASSETS__ */ null', JSON.stringify(precacheUrls, null, 2));
+
+      fs.writeFileSync(swPath, swSource, 'utf8');
+      console.log(`[a3-sw-precache] Injected ${precacheUrls.length} shell URLs (build ${buildId})`);
+    },
+  };
+}
+
 export default defineConfig({
-  base: '/a3-store/',
-  plugins: [cspHashPlugin()],
+  base: BASE_PATH,
+  plugins: [cspHashPlugin(), swPrecachePlugin()],
 });

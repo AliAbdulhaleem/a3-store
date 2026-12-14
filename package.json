@@ -9,7 +9,8 @@
     "catalog": "node scripts/build-catalog.mjs",
     "catalog:local": "node scripts/build-catalog.mjs --skip-fetch",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node scripts/verify-phase6.mjs"
   },
   "devDependencies": {
     "@resvg/resvg-js": "^2.6.2",

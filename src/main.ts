@@ -4,6 +4,7 @@ import { fetchCatalog, type StoreApp } from './data/catalog.ts';
 import { onRouteChange, type Route } from './router.ts';
 import { runWithViewTransition } from './motion.ts';
 import { initThemeAndLogo } from './theme.ts';
+import { initPwa } from './pwa.ts';
 import { createNavigationChrome } from './components/chrome.ts';
 import { renderTodayView } from './views/today.ts';
 import { renderCatalogView } from './views/catalog.ts';
@@ -118,6 +119,7 @@ function mountApp(): void {
   initThemeAndLogo(() => {
     chrome.syncThemeButtons();
   });
+  initPwa();
 
   window.addEventListener('a3:theme-changed', () => {
     chrome.syncThemeButtons();
@@ -127,6 +129,7 @@ function mountApp(): void {
   root.replaceChildren(shell);
 
   let apps: StoreApp[] = [];
+  let repository = 'AliAbdulhaleem/a3-store';
   let loadState: 'loading' | 'ready' | 'error' = 'loading';
   let errorMessage = '';
   let currentRoute: Route = { name: 'today' };
@@ -155,7 +158,9 @@ function mountApp(): void {
     };
 
     if (route.name === 'settings') {
-      swapContent(renderSettingsView(() => chrome.syncThemeButtons()));
+      const handle = renderSettingsView(() => chrome.syncThemeButtons());
+      swapContent(handle.element);
+      cleanupCurrentView = handle.cleanup;
       return;
     }
 
@@ -209,7 +214,7 @@ function mountApp(): void {
       case 'app': {
         const matched = apps.find((a) => a.id === route.id);
         activeAppType = matched?.type;
-        view = renderDetailView(route.id, apps);
+        view = renderDetailView(route.id, apps, repository);
         break;
       }
     }
@@ -223,6 +228,9 @@ function mountApp(): void {
     try {
       const data = await fetchCatalog();
       apps = data.apps;
+      if (data.repository) {
+        repository = data.repository;
+      }
       loadState = 'ready';
     } catch (err) {
       loadState = 'error';
@@ -230,6 +238,12 @@ function mountApp(): void {
     }
     renderCurrentRoute(false);
   };
+
+  window.addEventListener('online', () => {
+    if (loadState === 'error') {
+      void loadCatalog();
+    }
+  });
 
   onRouteChange((route) => {
     const routeKey = JSON.stringify(route);

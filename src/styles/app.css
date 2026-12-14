@@ -125,6 +125,31 @@ main {
   border-top: 1px solid var(--border);
 }
 
+.sidebar-install-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface-subtle);
+  color: color-mix(in srgb, var(--accent) 85%, var(--text));
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sidebar-install-btn[hidden] {
+  display: none;
+}
+
+.sidebar-install-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 .sidebar-theme {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -717,8 +742,8 @@ main {
   align-items: center;
   padding: 2px 8px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--accent) 16%, transparent);
-  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: color-mix(in srgb, var(--accent) 80%, var(--text));
   font-size: 11px;
   font-weight: 700;
   white-space: nowrap;
@@ -1298,15 +1323,62 @@ main {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 8px;
   min-height: 44px;
   padding: 0 18px;
   border: 0;
   border-radius: var(--radius-pill);
   background: var(--surface-subtle);
-  color: var(--accent);
+  color: color-mix(in srgb, var(--accent) 85%, var(--text));
   font-size: 15px;
   font-weight: 600;
   cursor: pointer;
+}
+
+.pill-action-btn:disabled {
+  opacity: 0.56;
+  cursor: not-allowed;
+}
+
+.install-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.install-status-inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+}
+
+.ios-help-box {
+  margin-top: var(--space-2);
+  padding: 12px 14px;
+  border-radius: var(--radius-control);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+}
+
+.ios-help-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.guide-list {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.guide-list li + li {
+  margin-top: 4px;
 }
 
 .inline-link {

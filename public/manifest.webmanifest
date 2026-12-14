@@ -1,0 +1,32 @@
+{
+  "id": "/a3-store/",
+  "name": "A³ Store",
+  "short_name": "A³ Store",
+  "description": "Personal app store for Android apps, browser extensions, and desktop programs.",
+  "start_url": "/a3-store/",
+  "scope": "/a3-store/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F4F4F8",
+  "theme_color": "#F4F4F8",
+  "icons": [
+    {
+      "src": "/a3-store/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/a3-store/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/a3-store/icons/icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

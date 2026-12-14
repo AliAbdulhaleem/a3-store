@@ -1,6 +1,7 @@
 import {
   AppWindow,
   Compass,
+  Download,
   LayoutGrid,
   Monitor,
   Moon,
@@ -10,6 +11,7 @@ import {
   Sun,
 } from 'lucide';
 import { navigate, routeToHash, type Route } from '../router.ts';
+import { canPromptInstall, onInstallStateChange, promptPwaInstall } from '../pwa.ts';
 import {
   getLogoBackground,
   getLogoUrl,
@@ -158,7 +160,23 @@ export function createNavigationChrome(): ChromeHandles {
   }
   syncThemeButtons();
 
-  sidebarFooter.append(settingsLink, themeGroup);
+  const installBtn = document.createElement('button');
+  installBtn.type = 'button';
+  installBtn.className = 'sidebar-install-btn';
+  installBtn.append(lucideIcon(Download, 16));
+  const installLabel = document.createElement('span');
+  installLabel.textContent = 'Install Store';
+  installBtn.append(installLabel);
+  installBtn.hidden = !canPromptInstall();
+  installBtn.addEventListener('click', () => {
+    void promptPwaInstall();
+  });
+
+  const unsubInstall = onInstallStateChange(() => {
+    installBtn.hidden = !canPromptInstall();
+  });
+
+  sidebarFooter.append(installBtn, settingsLink, themeGroup);
   sidebar.append(brand, sidebarNav, sidebarFooter);
 
   // Mobile floating glass dock (< 900px)
@@ -289,6 +307,7 @@ export function createNavigationChrome(): ChromeHandles {
   const destroy = (): void => {
     window.removeEventListener('scroll', onScroll);
     dock.removeEventListener('focusin', onFocusIn);
+    unsubInstall();
   };
 
   return { sidebar, dock, updateActive, syncThemeButtons, destroy };

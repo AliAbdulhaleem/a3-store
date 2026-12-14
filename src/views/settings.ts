@@ -1,3 +1,4 @@
+import { Check, Download, Share } from 'lucide';
 import { navigate } from '../router.ts';
 import {
   getLogoBackground,
@@ -8,7 +9,20 @@ import {
   type LogoBackground,
   type ThemePreference,
 } from '../theme.ts';
+import {
+  canPromptInstall,
+  isIosDevice,
+  isStandalone,
+  onInstallStateChange,
+  promptPwaInstall,
+} from '../pwa.ts';
 import { createMobileTopBar } from '../components/chrome.ts';
+import { lucideIcon } from '../components/icon.ts';
+
+export type SettingsViewHandle = {
+  element: HTMLElement;
+  cleanup: () => void;
+};
 
 function createSegmented<T extends string>(
   label: string,
@@ -42,7 +56,7 @@ function createSegmented<T extends string>(
   return group;
 }
 
-export function renderSettingsView(onThemeChanged?: () => void): HTMLElement {
+export function renderSettingsView(onThemeChanged?: () => void): SettingsViewHandle {
   const container = document.createElement('div');
   container.className = 'view view-settings';
 
@@ -138,6 +152,93 @@ export function renderSettingsView(onThemeChanged?: () => void): HTMLElement {
 
   logoCard.append(logoTitle, logoCopy, logoSeg, previewRow, installNote);
 
+  // Install PWA card
+  const pwaCard = document.createElement('section');
+  pwaCard.className = 'card';
+
+  const pwaTitle = document.createElement('h2');
+  pwaTitle.className = 'card-title';
+  pwaTitle.textContent = 'Install A³ Store';
+
+  const pwaCopy = document.createElement('p');
+  pwaCopy.className = 'card-copy';
+  pwaCopy.textContent =
+    'Install A³ Store as an app on your phone or desktop to open it standalone and browse the cached catalog offline.';
+
+  const installActions = document.createElement('div');
+  installActions.className = 'install-card-actions';
+
+  const installBtn = document.createElement('button');
+  installBtn.type = 'button';
+  installBtn.className = 'pill-action-btn';
+
+  const installStatus = document.createElement('p');
+  installStatus.className = 'setting-note';
+
+  const syncInstallUi = (): void => {
+    if (isStandalone()) {
+      installBtn.hidden = true;
+      installStatus.replaceChildren(
+        lucideIcon(Check, 16),
+        document.createTextNode(' Installed — running in standalone mode. The app shell and catalog work offline.')
+      );
+      installStatus.className = 'setting-note install-status-inline';
+      return;
+    }
+
+    installBtn.hidden = false;
+    if (canPromptInstall()) {
+      installBtn.disabled = false;
+      installBtn.removeAttribute('aria-disabled');
+      installBtn.replaceChildren(lucideIcon(Download, 16), document.createTextNode('Install A³ Store'));
+      installStatus.className = 'setting-note';
+      installStatus.textContent = 'Ready to install on this device.';
+    } else {
+      installBtn.disabled = true;
+      installBtn.setAttribute('aria-disabled', 'true');
+      installBtn.replaceChildren(lucideIcon(Download, 16), document.createTextNode('Install A³ Store'));
+      installStatus.className = 'setting-note';
+      installStatus.textContent = isIosDevice()
+        ? 'On iPhone and iPad, Safari uses the Share menu instead of an install prompt:'
+        : 'Use your browser’s Install icon in the address bar or menu, or follow the iOS steps below on iPhone/iPad.';
+    }
+  };
+
+  installBtn.addEventListener('click', () => {
+    void promptPwaInstall().then((outcome) => {
+      if (outcome === 'dismissed') {
+        installStatus.textContent = 'Install dismissed. You can install anytime from the browser menu.';
+      }
+    });
+  });
+
+  syncInstallUi();
+  const unsubInstall = onInstallStateChange(syncInstallUi);
+
+  installActions.append(installBtn);
+
+  const iosBox = document.createElement('div');
+  iosBox.className = 'ios-help-box';
+
+  const iosHead = document.createElement('h3');
+  iosHead.className = 'ios-help-title';
+  iosHead.append(lucideIcon(Share, 15), document.createTextNode('iPhone & iPad (Safari): Add to Home Screen'));
+
+  const iosSteps = document.createElement('ol');
+  iosSteps.className = 'guide-list';
+  for (const stepText of [
+    'Open A³ Store in Safari and tap the Share button in the toolbar.',
+    'Scroll down and choose Add to Home Screen.',
+    'Tap Add to launch A³ Store full-screen with offline support.',
+  ]) {
+    const li = document.createElement('li');
+    li.textContent = stepText;
+    iosSteps.append(li);
+  }
+
+  iosBox.append(iosHead, iosSteps);
+  pwaCard.append(pwaTitle, pwaCopy, installActions, installStatus, iosBox);
+
   // About / Privacy link card
   const aboutCard = document.createElement('section');
   aboutCard.className = 'card';
@@ -158,7 +259,11 @@ export function renderSettingsView(onThemeChanged?: () => void): HTMLElement {
 
   aboutCard.append(aboutTitle, aboutCopy, aboutBtn);
 
-  grid.append(appearanceCard, logoCard, aboutCard);
+  grid.append(appearanceCard, logoCard, pwaCard, aboutCard);
   container.append(grid);
-  return container;
+
+  return {
+    element: container,
+    cleanup: unsubInstall,
+  };
 }

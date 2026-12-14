@@ -22,11 +22,11 @@ const BACK_INFO: Record<StoreApp['type'], { label: string; route: Route }> = {
 const INSTALL_GUIDE: Record<InstallMethod, string> = {
   apk: 'Download the APK and tap it to install. Allow installs from your browser when prompted, or track updates automatically with Obtainium using the tag filter below.',
   unpacked:
-    'Unzip the archive, open chrome://extensions (or brave://extensions), enable Developer mode, and choose Load unpacked. Updates are installed manually by repeating this step.',
+    'Unzip the archive, open chrome://extensions (or brave://extensions), enable Developer mode, and choose Load unpacked. Updates are manual: download the new ZIP, replace the folder, and reload.',
   userscript:
-    'Install a userscript manager such as Tampermonkey, then open the downloaded script to add it.',
-  exe: 'Unsigned installers may trigger Windows SmartScreen. Verify the SHA-256 checksum below first, then choose More info → Run anyway if you trust the build.',
-  zip: 'Extract the ZIP archive to a folder of your choice, verify the SHA-256 checksum if desired, and run the executable inside.',
+    'Install a userscript manager such as Tampermonkey (Chrome, Brave, Edge, Firefox) or Userscripts (Safari), then open the downloaded script to add it.',
+  exe: 'Unsigned Windows installers may trigger Microsoft SmartScreen. Verify the SHA-256 checksum above first, then choose More info → Run anyway if you trust the build.',
+  zip: 'Extract the ZIP archive to a folder of your choice, verify the SHA-256 checksum above, and run the executable inside. Unsigned builds may trigger SmartScreen (More info → Run anyway).',
 };
 
 function createCopyChip(label: string, textToCopy: string): HTMLButtonElement {
@@ -55,7 +55,11 @@ function createCopyChip(label: string, textToCopy: string): HTMLButtonElement {
   return btn;
 }
 
-export function renderDetailView(id: string, apps: readonly StoreApp[]): HTMLElement {
+export function renderDetailView(
+  id: string,
+  apps: readonly StoreApp[],
+  repository = 'AliAbdulhaleem/a3-store'
+): HTMLElement {
   const container = document.createElement('div');
   container.className = 'view view-detail';
 
@@ -257,8 +261,9 @@ export function renderDetailView(id: string, apps: readonly StoreApp[]): HTMLEle
   installCopy.textContent = INSTALL_GUIDE[app.install];
   verifySec.append(installTitle, installCopy);
 
-  if (latest && (app.install === 'exe' || app.install === 'zip')) {
-    const cmd = `Get-FileHash "${latest.asset.name}" -Algorithm SHA256`;
+  if (app.install === 'exe' || app.install === 'zip') {
+    const targetFile = latest ? latest.asset.name : 'file.exe';
+    const cmd = `Get-FileHash "${targetFile}" -Algorithm SHA256`;
     const cmdRow = document.createElement('div');
     cmdRow.className = 'hash-row';
     const cmdCode = document.createElement('code');
@@ -268,11 +273,47 @@ export function renderDetailView(id: string, apps: readonly StoreApp[]): HTMLEle
     verifySec.append(cmdRow);
   }
 
+  if (app.type === 'extension' && app.install === 'unpacked') {
+    const ffNote = document.createElement('p');
+    ffNote.className = 'setting-note';
+    ffNote.textContent =
+      'Firefox note: Firefox requires Mozilla signing for permanent extension installs; use a userscript manager such as Tampermonkey when a userscript build is offered.';
+    verifySec.append(ffNote);
+  }
+
   if (app.type === 'android') {
-    const tip = document.createElement('p');
-    tip.className = 'setting-note';
-    tip.textContent = `Obtainium tag filter: ^${app.id}@`;
-    verifySec.append(tip);
+    const androidNote = document.createElement('p');
+    androidNote.className = 'setting-note';
+    androidNote.textContent =
+      'Android developer verification rolls out globally starting January 2027. Unverified apps require a one-time device setup with a restart and a 24-hour wait before installing.';
+    verifySec.append(androidNote);
+
+    const obtainiumTitle = document.createElement('h4');
+    obtainiumTitle.className = 'detail-subhead';
+    obtainiumTitle.textContent = 'Track updates in Obtainium';
+
+    const obtainiumExplain = document.createElement('p');
+    obtainiumExplain.className = 'detail-body';
+    obtainiumExplain.textContent =
+      `Because this repository hosts multiple apps, set Obtainium’s GitHub source URL and add the tag filter regex so Obtainium tracks only ${app.name} releases:`;
+
+    const repoUrl = `https://github.com/${repository}`;
+    const repoRow = document.createElement('div');
+    repoRow.className = 'hash-row';
+    const repoCode = document.createElement('code');
+    repoCode.className = 'hash-code';
+    repoCode.textContent = repoUrl;
+    repoRow.append(repoCode, createCopyChip('Copy repository URL for Obtainium', repoUrl));
+
+    const tagFilter = `^${app.id}@`;
+    const filterRow = document.createElement('div');
+    filterRow.className = 'hash-row';
+    const filterCode = document.createElement('code');
+    filterCode.className = 'hash-code';
+    filterCode.textContent = `Tag filter: ${tagFilter}`;
+    filterRow.append(filterCode, createCopyChip('Copy Obtainium tag filter', tagFilter));
+
+    verifySec.append(obtainiumTitle, obtainiumExplain, repoRow, filterRow);
   }
 
   // Older versions
