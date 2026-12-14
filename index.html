@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#F4F4F8" />
+    <!-- CSP_META -->
+    <title>A³ Store</title>
+    <link rel="icon" type="image/svg+xml" href="/a3-store/icons/a3-icon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/a3-store/icons/icon-32.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/a3-store/icons/apple-touch-icon.png" />
+    <script>
+      let t='auto';let l='black';try{t=localStorage.getItem('theme')||'auto';l=localStorage.getItem('logoBg')||'black'}catch{}
+      const dark=t==='dark'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);
+      const root=document.documentElement;
+      root.dataset.theme=dark?'dark':'light';
+      root.dataset.logo=l==='white'?'white':'black';
+      const tc=document.querySelector('meta[name="theme-color"]');
+      if(tc)tc.setAttribute('content',dark?'#000000':'#F4F4F8');
+      const fi=document.querySelector('link[rel="icon"][type="image/svg+xml"]');
+      if(fi&&l==='white')fi.setAttribute('href','/a3-store/icons/a3-icon-white.svg');
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

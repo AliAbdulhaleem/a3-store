@@ -1,0 +1,52 @@
+:root {
+  --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+
+  /* 8px spacing grid */
+  --space-1: 8px;
+  --space-2: 16px;
+  --space-3: 24px;
+  --space-4: 32px;
+  --space-5: 40px;
+  --space-6: 48px;
+
+  /* Shape & motion */
+  --radius-card: 26px;
+  --radius-control: 14px;
+  --radius-pill: 999px;
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Light theme defaults */
+  color-scheme: light;
+  --bg: #F4F4F8;
+  --surface: #FFFFFF;
+  --text: #111116;
+  --muted: #6E6E78;
+  --glass: rgba(255, 255, 255, 0.68);
+  --accent: #5B5BFF;
+  --ext: #0B7F96;
+  --prog: #D13454;
+
+  --border: rgba(17, 17, 22, 0.08);
+  --surface-subtle: rgba(17, 17, 22, 0.04);
+  --shadow-card: 0 8px 28px rgba(17, 17, 22, 0.06);
+  --shadow-glass: 0 10px 30px rgba(0, 0, 0, 0.18);
+  --logo-light-border: rgba(17, 17, 22, 0.14);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #000000;
+  --surface: #141418;
+  --text: #F5F5F7;
+  --muted: #9A9AA6;
+  --glass: rgba(30, 30, 38, 0.62);
+  --accent: #8589FF;
+  --ext: #69DBFF;
+  --prog: #FF6B7F;
+
+  --border: rgba(255, 255, 255, 0.1);
+  --surface-subtle: rgba(255, 255, 255, 0.06);
+  --shadow-card: 0 10px 32px rgba(0, 0, 0, 0.45);
+  --shadow-glass: 0 10px 30px rgba(0, 0, 0, 0.45);
+  --logo-light-border: transparent;
+}

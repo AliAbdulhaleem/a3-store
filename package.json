@@ -1,0 +1,18 @@
+{
+  "name": "a3-store",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A³ Store — personal PWA app store",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "@types/node": "^26.6.12",
+    "typescript": "^5.8.0",
+    "vite": "^8.0.0"
+  }
+}
