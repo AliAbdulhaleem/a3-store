@@ -1,8 +1,14 @@
 import type { StoreApp } from '../data/catalog.ts';
 import { navigate } from '../router.ts';
+import { attachHeroParallax, setPendingTransitionApp } from '../motion.ts';
 import { createAppRow } from '../components/appCard.ts';
 import { createMobileTopBar } from '../components/chrome.ts';
 import { createQrCodeImage } from '../components/qr.ts';
+
+export type TodayViewHandle = {
+  element: HTMLElement;
+  cleanup: () => void;
+};
 
 function getTodayEyebrow(): string {
   return new Intl.DateTimeFormat('en-US', {
@@ -14,9 +20,10 @@ function getTodayEyebrow(): string {
     .toUpperCase();
 }
 
-export function renderTodayView(apps: readonly StoreApp[]): HTMLElement {
+export function renderTodayView(apps: readonly StoreApp[]): TodayViewHandle {
   const frag = document.createElement('div');
   frag.className = 'view view-today';
+  let cleanupParallax = (): void => {};
 
   frag.append(
     createMobileTopBar({
@@ -41,7 +48,7 @@ export function renderTodayView(apps: readonly StoreApp[]): HTMLElement {
 
     empty.append(emptyTitle, emptyCopy);
     frag.append(empty);
-    return frag;
+    return { element: frag, cleanup: cleanupParallax };
   }
 
   const featured =
@@ -53,11 +60,18 @@ export function renderTodayView(apps: readonly StoreApp[]): HTMLElement {
     const hero = document.createElement('button');
     hero.type = 'button';
     hero.className = 'hero-card';
-    hero.addEventListener('click', () => navigate({ name: 'app', id: featured.id }));
+    hero.addEventListener('click', () => {
+      setPendingTransitionApp(featured.id, hero);
+      navigate({ name: 'app', id: featured.id });
+    });
 
-    const heroRibbon = document.createElement('span');
-    heroRibbon.className = 'hero-ribbon';
-    heroRibbon.setAttribute('aria-hidden', 'true');
+    const indigoRibbon = document.createElement('span');
+    indigoRibbon.className = 'hero-ribbon hero-ribbon--indigo';
+    indigoRibbon.setAttribute('aria-hidden', 'true');
+
+    const coralRibbon = document.createElement('span');
+    coralRibbon.className = 'hero-ribbon hero-ribbon--coral';
+    coralRibbon.setAttribute('aria-hidden', 'true');
 
     const heroLayout = document.createElement('span');
     heroLayout.className = 'hero-layout';
@@ -97,8 +111,9 @@ export function renderTodayView(apps: readonly StoreApp[]): HTMLElement {
       heroLayout.append(qrWrap);
     }
 
-    hero.append(heroRibbon, heroLayout);
+    hero.append(indigoRibbon, coralRibbon, heroLayout);
     frag.append(hero);
+    cleanupParallax = attachHeroParallax(hero);
   }
 
   // Bento summary grid
@@ -164,5 +179,5 @@ export function renderTodayView(apps: readonly StoreApp[]): HTMLElement {
   latestSection.append(latestHeading, latestCard);
   frag.append(latestSection);
 
-  return frag;
+  return { element: frag, cleanup: cleanupParallax };
 }

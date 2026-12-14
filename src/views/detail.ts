@@ -7,6 +7,7 @@ import {
   type StoreApp,
 } from '../data/catalog.ts';
 import { navigate, type Route } from '../router.ts';
+import { consumePendingTransitionApp, prefersReducedMotion } from '../motion.ts';
 import { createGetButton, createShareButton, createUpdateBadge } from '../components/appCard.ts';
 import { createMobileTopBar } from '../components/chrome.ts';
 import { createAppBadge, lucideIcon } from '../components/icon.ts';
@@ -92,6 +93,10 @@ export function renderDetailView(id: string, apps: readonly StoreApp[]): HTMLEle
 
   const hero = document.createElement('section');
   hero.className = 'detail-hero';
+  if (consumePendingTransitionApp() === app.id && !prefersReducedMotion()) {
+    hero.dataset.vtActive = 'true';
+    hero.style.viewTransitionName = 'a3-app-expand';
+  }
 
   const badge = createAppBadge(app, 'lg');
   const heroText = document.createElement('div');

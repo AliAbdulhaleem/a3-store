@@ -2,6 +2,7 @@ import './styles/tokens.css';
 import './styles/app.css';
 import { fetchCatalog, type StoreApp } from './data/catalog.ts';
 import { onRouteChange, type Route } from './router.ts';
+import { runWithViewTransition } from './motion.ts';
 import { initThemeAndLogo } from './theme.ts';
 import { createNavigationChrome } from './components/chrome.ts';
 import { renderTodayView } from './views/today.ts';
@@ -129,35 +130,47 @@ function mountApp(): void {
   let loadState: 'loading' | 'ready' | 'error' = 'loading';
   let errorMessage = '';
   let currentRoute: Route = { name: 'today' };
+  let lastRouteKey = '';
+  let cleanupCurrentView = (): void => {};
 
-  const renderCurrentRoute = (): void => {
+  const renderCurrentRoute = (useTransition = false): void => {
     const route = currentRoute;
     updateDocumentTitle(route, apps);
 
+    const swapContent = (node: HTMLElement, activeAppType?: 'android' | 'extension' | 'program'): void => {
+      cleanupCurrentView();
+      cleanupCurrentView = (): void => {};
+
+      const apply = (): void => {
+        main.replaceChildren(node, createFooter());
+        chrome.updateActive(route, activeAppType);
+        window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+      };
+
+      if (useTransition) {
+        runWithViewTransition(apply);
+      } else {
+        apply();
+      }
+    };
+
     if (route.name === 'settings') {
-      main.replaceChildren(
-        renderSettingsView(() => chrome.syncThemeButtons()),
-        createFooter()
-      );
-      chrome.updateActive(route);
+      swapContent(renderSettingsView(() => chrome.syncThemeButtons()));
       return;
     }
 
     if (route.name === 'about') {
-      main.replaceChildren(renderAboutView(), createFooter());
-      chrome.updateActive(route);
+      swapContent(renderAboutView());
       return;
     }
 
     if (loadState === 'loading') {
-      main.replaceChildren(createSkeletonView(), createFooter());
-      chrome.updateActive(route);
+      swapContent(createSkeletonView());
       return;
     }
 
     if (loadState === 'error') {
-      main.replaceChildren(createErrorView(errorMessage, loadCatalog), createFooter());
-      chrome.updateActive(route);
+      swapContent(createErrorView(errorMessage, loadCatalog));
       return;
     }
 
@@ -165,9 +178,13 @@ function mountApp(): void {
     let activeAppType: 'android' | 'extension' | 'program' | undefined;
 
     switch (route.name) {
-      case 'today':
-        view = renderTodayView(apps);
-        break;
+      case 'today': {
+        const handle = renderTodayView(apps);
+        view = handle.element;
+        swapContent(view);
+        cleanupCurrentView = handle.cleanup;
+        return;
+      }
       case 'apps':
         view = renderCatalogView('android', apps, {
           category: route.category,
@@ -197,14 +214,12 @@ function mountApp(): void {
       }
     }
 
-    main.replaceChildren(view, createFooter());
-    chrome.updateActive(route, activeAppType);
-    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    swapContent(view, activeAppType);
   };
 
   const loadCatalog = async (): Promise<void> => {
     loadState = 'loading';
-    renderCurrentRoute();
+    renderCurrentRoute(false);
     try {
       const data = await fetchCatalog();
       apps = data.apps;
@@ -213,12 +228,15 @@ function mountApp(): void {
       loadState = 'error';
       errorMessage = err instanceof Error ? err.message : 'Unknown error';
     }
-    renderCurrentRoute();
+    renderCurrentRoute(false);
   };
 
   onRouteChange((route) => {
+    const routeKey = JSON.stringify(route);
+    const shouldAnimate = lastRouteKey !== '' && lastRouteKey !== routeKey && loadState === 'ready';
+    lastRouteKey = routeKey;
     currentRoute = route;
-    renderCurrentRoute();
+    renderCurrentRoute(shouldAnimate);
   });
 
   void loadCatalog();

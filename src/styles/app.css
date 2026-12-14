@@ -304,6 +304,11 @@ main {
   justify-content: center;
   color: var(--text);
   cursor: pointer;
+  transition: transform 180ms var(--ease-spring), color 180ms ease;
+}
+
+.orb:active {
+  transform: scale(0.93);
 }
 
 .orb.is-active {
@@ -436,19 +441,61 @@ main {
   overflow: hidden;
   text-align: left;
   color: #FFFFFF;
-  background: linear-gradient(135deg, #0D1033 0%, #2B2E83 55%, #FF3D77 100%);
+  background: linear-gradient(135deg, #0D1033 0%, #242670 54%, #1A1238 100%);
   box-shadow: var(--shadow-card);
   cursor: pointer;
+  transition: transform 220ms var(--ease-spring);
+}
+
+.hero-card:active {
+  transform: scale(0.985);
+}
+
+.hero-card:focus-visible,
+.bento-tile:focus-visible,
+.app-row-main:focus-visible,
+.store-card-link:focus-visible,
+.get-btn:focus-visible,
+.chip-btn:focus-visible,
+.segmented-btn:focus-visible,
+.pill-action-btn:focus-visible,
+.back-btn:focus-visible,
+.footer-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .hero-ribbon {
   position: absolute;
-  inset: -20% -10% auto auto;
-  width: 240px;
-  height: 240px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 179, 138, 0.55) 0%, rgba(255, 61, 119, 0.15) 55%, transparent 72%);
+  border-radius: 999px;
   pointer-events: none;
+  will-change: transform;
+}
+
+.hero-ribbon--indigo {
+  top: -35%;
+  left: -12%;
+  width: 280px;
+  height: 280px;
+  background: radial-gradient(
+    circle,
+    rgba(133, 137, 255, 0.58) 0%,
+    rgba(91, 91, 255, 0.28) 52%,
+    transparent 74%
+  );
+}
+
+.hero-ribbon--coral {
+  top: -28%;
+  right: -8%;
+  width: 290px;
+  height: 290px;
+  background: radial-gradient(
+    circle,
+    rgba(255, 179, 138, 0.58) 0%,
+    rgba(255, 61, 119, 0.42) 52%,
+    transparent 74%
+  );
 }
 
 .hero-layout {
@@ -542,6 +589,11 @@ main {
   text-align: left;
   cursor: pointer;
   box-shadow: var(--shadow-card);
+  transition: transform 200ms var(--ease-spring);
+}
+
+.bento-tile:active {
+  transform: scale(0.97);
 }
 
 .bento-tile:nth-child(3) {
@@ -561,15 +613,15 @@ main {
 }
 
 .bento-tile--ext {
-  background: linear-gradient(135deg, #0B7F96 0%, #19A8C4 100%);
+  background: linear-gradient(135deg, #076375 0%, #0B7F96 100%);
 }
 
 .bento-tile--prog {
-  background: linear-gradient(135deg, #C72C4D 0%, #FF6B7F 100%);
+  background: linear-gradient(135deg, #A31D3A 0%, #C72C4D 100%);
 }
 
 .bento-tile--accent {
-  background: linear-gradient(135deg, #4338FF 0%, #7478FF 100%);
+  background: linear-gradient(135deg, #3529D4 0%, #4E4EEB 100%);
 }
 
 .bento-label {
@@ -750,17 +802,29 @@ main {
   border: 0;
   border-radius: 999px;
   background: var(--surface-subtle);
-  color: var(--accent);
+  color: color-mix(in srgb, var(--accent) 88%, var(--text));
   font-size: 14px;
   font-weight: 700;
   letter-spacing: 0.02em;
   cursor: pointer;
   flex-shrink: 0;
+  transition: transform 180ms var(--ease-spring), background-color 180ms ease, color 180ms ease;
+}
+
+.get-btn:active {
+  transform: scale(0.94);
 }
 
 .get-btn.is-started {
   background: var(--accent);
   color: #FFFFFF;
+  animation: a3-pop 240ms var(--ease-spring);
+}
+
+@keyframes a3-pop {
+  0% { transform: scale(0.88); }
+  60% { transform: scale(1.06); }
+  100% { transform: scale(1); }
 }
 
 :root[data-theme="dark"] .get-btn.is-started {
@@ -934,20 +998,30 @@ main {
   top: -24px;
   left: -16px;
   right: -16px;
-  height: 220px;
+  height: 240px;
   border-radius: var(--radius-card);
   pointer-events: none;
   z-index: 0;
-  opacity: 0.16;
-  background: radial-gradient(circle at top left, var(--bloom-accent, var(--accent)), transparent 70%);
+  opacity: 0.14;
+  background:
+    radial-gradient(circle at 14% 20%, var(--bloom-accent, var(--accent)), transparent 64%),
+    radial-gradient(circle at 86% 12%, color-mix(in srgb, var(--bloom-accent, var(--accent)) 55%, #FF3D77), transparent 60%);
+}
+
+:root[data-theme="dark"] .view-detail::before {
+  opacity: 0.22;
 }
 
 .view-detail[data-app-type="extension"]::before {
-  background: radial-gradient(circle at top left, var(--bloom-accent, var(--ext)), transparent 70%);
+  background:
+    radial-gradient(circle at 14% 20%, var(--bloom-accent, var(--ext)), transparent 64%),
+    radial-gradient(circle at 86% 12%, color-mix(in srgb, var(--bloom-accent, var(--ext)) 60%, #5B5BFF), transparent 60%);
 }
 
 .view-detail[data-app-type="program"]::before {
-  background: radial-gradient(circle at top left, var(--bloom-accent, var(--prog)), transparent 70%);
+  background:
+    radial-gradient(circle at 14% 20%, var(--bloom-accent, var(--prog)), transparent 64%),
+    radial-gradient(circle at 86% 12%, color-mix(in srgb, var(--bloom-accent, var(--prog)) 60%, #FFB38A), transparent 60%);
 }
 
 .view-detail > * {
@@ -1297,20 +1371,76 @@ main {
   50% { opacity: 0.9; }
 }
 
+/* View Transitions */
+:root {
+  view-transition-name: none;
+}
+
+main {
+  view-transition-name: a3-main;
+}
+
+::view-transition-old(a3-main),
+::view-transition-new(a3-main) {
+  animation-duration: 240ms;
+  animation-timing-function: var(--ease-spring);
+}
+
+::view-transition-group(a3-app-expand) {
+  animation-duration: 300ms;
+  animation-timing-function: var(--ease-spring);
+}
+
+::view-transition-image-pair(a3-app-expand) {
+  overflow: clip;
+  border-radius: var(--radius-card);
+}
+
+::view-transition-old(a3-app-expand),
+::view-transition-new(a3-app-expand) {
+  height: 100%;
+  object-fit: cover;
+}
+
 /* Reduced Motion */
 @media (prefers-reduced-motion: reduce) {
+  :root,
+  main {
+    view-transition-name: none;
+  }
+
   .dock,
   .pill-indicator,
   .dock-tab,
-  .sidebar-link {
+  .orb,
+  .sidebar-link,
+  .hero-card,
+  .hero-ribbon,
+  .bento-tile,
+  .get-btn {
     transition: none;
+    will-change: auto;
   }
 
-  .skeleton-box {
+  .hero-card:active,
+  .bento-tile:active,
+  .get-btn:active,
+  .orb:active {
+    transform: none;
+  }
+
+  .skeleton-box,
+  .get-btn.is-started {
     animation: none;
   }
 
   .dock.is-shrunk {
     transform: none;
+  }
+
+  ::view-transition-old(a3-main),
+  ::view-transition-new(a3-main),
+  ::view-transition-group(a3-app-expand) {
+    animation: none !important;
   }
 }

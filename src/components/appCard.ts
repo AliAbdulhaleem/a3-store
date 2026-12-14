@@ -6,6 +6,7 @@ import {
   type StoreApp,
 } from '../data/catalog.ts';
 import { navigate, routeToHash } from '../router.ts';
+import { setPendingTransitionApp } from '../motion.ts';
 import { createAppBadge, lucideIcon } from './icon.ts';
 
 const TYPE_LABEL: Record<StoreApp['type'], string> = {
@@ -101,6 +102,13 @@ export function createGetButton(app: StoreApp): HTMLElement {
     document.body.append(link);
     link.click();
     link.remove();
+
+    window.setTimeout(() => {
+      button.classList.remove('is-started', 'is-update');
+      label.textContent = 'GET';
+      button.setAttribute('aria-label', `Get ${app.name}`);
+      button.replaceChildren(label);
+    }, 4000);
   });
 
   return button;
@@ -114,6 +122,7 @@ export function createAppRow(app: StoreApp): HTMLElement {
   hitArea.type = 'button';
   hitArea.className = 'app-row-main';
   hitArea.addEventListener('click', () => {
+    setPendingTransitionApp(app.id, row);
     navigate({ name: 'app', id: app.id });
   });
 
@@ -162,6 +171,7 @@ export function createAppGridCard(app: StoreApp): HTMLElement {
   openTrigger.type = 'button';
   openTrigger.className = 'store-card-link';
   openTrigger.addEventListener('click', () => {
+    setPendingTransitionApp(app.id, card);
     navigate({ name: 'app', id: app.id });
   });
 
