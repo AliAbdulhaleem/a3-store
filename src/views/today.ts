@@ -2,6 +2,7 @@ import type { StoreApp } from '../data/catalog.ts';
 import { navigate } from '../router.ts';
 import { createAppRow } from '../components/appCard.ts';
 import { createMobileTopBar } from '../components/chrome.ts';
+import { createQrCodeImage } from '../components/qr.ts';
 
 function getTodayEyebrow(): string {
   return new Intl.DateTimeFormat('en-US', {
@@ -58,6 +59,9 @@ export function renderTodayView(apps: readonly StoreApp[]): HTMLElement {
     heroRibbon.className = 'hero-ribbon';
     heroRibbon.setAttribute('aria-hidden', 'true');
 
+    const heroLayout = document.createElement('span');
+    heroLayout.className = 'hero-layout';
+
     const heroContent = document.createElement('span');
     heroContent.className = 'hero-content';
 
@@ -67,14 +71,33 @@ export function renderTodayView(apps: readonly StoreApp[]): HTMLElement {
 
     const heroTitle = document.createElement('span');
     heroTitle.className = 'hero-title';
-    heroTitle.textContent = featured.name;
+    heroTitle.textContent = featured.latestRelease
+      ? `${featured.name} ${featured.latestRelease.version}`
+      : featured.name;
 
     const heroSub = document.createElement('span');
     heroSub.className = 'hero-subtitle';
-    heroSub.textContent = featured.tagline;
+    heroSub.textContent =
+      featured.type === 'android' && featured.latestRelease
+        ? `${featured.tagline} Scan the QR code on desktop to install on your phone.`
+        : featured.tagline;
 
     heroContent.append(heroKicker, heroTitle, heroSub);
-    hero.append(heroRibbon, heroContent);
+    heroLayout.append(heroContent);
+
+    if (featured.type === 'android' && featured.latestRelease) {
+      const qrWrap = document.createElement('span');
+      qrWrap.className = 'hero-qr desktop-only-qr';
+      qrWrap.append(
+        createQrCodeImage(featured.latestRelease.asset.browser_download_url, {
+          size: 96,
+          label: `QR code to download ${featured.name} APK`,
+        })
+      );
+      heroLayout.append(qrWrap);
+    }
+
+    hero.append(heroRibbon, heroLayout);
     frag.append(hero);
   }
 

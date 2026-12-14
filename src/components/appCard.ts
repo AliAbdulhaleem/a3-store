@@ -1,11 +1,11 @@
-import { Check } from 'lucide';
+import { Check, Share2 } from 'lucide';
 import {
   formatBytes,
   hasAppUpdate,
   recordAppDownload,
   type StoreApp,
 } from '../data/catalog.ts';
-import { navigate } from '../router.ts';
+import { navigate, routeToHash } from '../router.ts';
 import { createAppBadge, lucideIcon } from './icon.ts';
 
 const TYPE_LABEL: Record<StoreApp['type'], string> = {
@@ -13,6 +13,57 @@ const TYPE_LABEL: Record<StoreApp['type'], string> = {
   extension: 'Extension',
   program: 'Windows',
 };
+
+export function createShareButton(app: StoreApp, compact = false): HTMLButtonElement {
+  const shareBtn = document.createElement('button');
+  shareBtn.type = 'button';
+  shareBtn.className = compact ? 'icon-btn icon-btn--ghost' : 'icon-btn';
+  shareBtn.setAttribute('aria-label', `Share ${app.name}`);
+  shareBtn.title = `Share ${app.name}`;
+  shareBtn.append(lucideIcon(Share2, 18));
+
+  shareBtn.addEventListener('click', async (event) => {
+    event.stopPropagation();
+    const url = new URL(routeToHash({ name: 'app', id: app.id }), window.location.href).href;
+
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: `${app.name} — A³ Store`,
+          text: app.tagline,
+          url,
+        });
+        return;
+      } catch {
+        // Fall back to clipboard
+      }
+    }
+
+    try {
+      await navigator.clipboard.writeText(url);
+      shareBtn.classList.add('is-copied');
+      shareBtn.setAttribute('aria-label', `Link copied for ${app.name}`);
+      shareBtn.replaceChildren(lucideIcon(Check, 18));
+      window.setTimeout(() => {
+        shareBtn.classList.remove('is-copied');
+        shareBtn.setAttribute('aria-label', `Share ${app.name}`);
+        shareBtn.replaceChildren(lucideIcon(Share2, 18));
+      }, 1600);
+    } catch {
+      // Clipboard unavailable
+    }
+  });
+
+  return shareBtn;
+}
+
+export function createUpdateBadge(app: StoreApp): HTMLElement | null {
+  if (!hasAppUpdate(app) || !app.latestRelease) return null;
+  const badge = document.createElement('span');
+  badge.className = 'update-badge';
+  badge.textContent = `Update ${app.latestRelease.version}`;
+  return badge;
+}
 
 export function createGetButton(app: StoreApp): HTMLElement {
   if (!app.latestRelease) {
@@ -27,7 +78,7 @@ export function createGetButton(app: StoreApp): HTMLElement {
   const isUpdate = hasAppUpdate(app);
   const button = document.createElement('button');
   button.type = 'button';
-  button.className = 'get-btn';
+  button.className = isUpdate ? 'get-btn is-update' : 'get-btn';
   button.setAttribute('aria-label', `${isUpdate ? 'Update' : 'Get'} ${app.name}`);
 
   const label = document.createElement('span');
@@ -70,9 +121,18 @@ export function createAppRow(app: StoreApp): HTMLElement {
   const meta = document.createElement('div');
   meta.className = 'app-row-meta';
 
+  const titleLine = document.createElement('div');
+  titleLine.className = 'app-row-title-line';
+
   const title = document.createElement('h3');
   title.className = 'app-row-title';
   title.textContent = app.name;
+  titleLine.append(title);
+
+  const updateBadge = createUpdateBadge(app);
+  if (updateBadge) {
+    titleLine.append(updateBadge);
+  }
 
   const sub = document.createElement('p');
   sub.className = 'app-row-sub';
@@ -80,10 +140,14 @@ export function createAppRow(app: StoreApp): HTMLElement {
     ? `${TYPE_LABEL[app.type]} · ${formatBytes(app.latestRelease.asset.size)}`
     : `${TYPE_LABEL[app.type]} · No release yet`;
 
-  meta.append(title, sub);
+  meta.append(titleLine, sub);
   hitArea.append(badge, meta);
 
-  row.append(hitArea, createGetButton(app));
+  const actions = document.createElement('div');
+  actions.className = 'app-row-actions';
+  actions.append(createShareButton(app, true), createGetButton(app));
+
+  row.append(hitArea, actions);
   return row;
 }
 
@@ -105,9 +169,18 @@ export function createAppGridCard(app: StoreApp): HTMLElement {
   const info = document.createElement('div');
   info.className = 'store-card-info';
 
+  const titleLine = document.createElement('div');
+  titleLine.className = 'app-row-title-line';
+
   const name = document.createElement('h3');
   name.className = 'app-row-title';
   name.textContent = app.name;
+  titleLine.append(name);
+
+  const updateBadge = createUpdateBadge(app);
+  if (updateBadge) {
+    titleLine.append(updateBadge);
+  }
 
   const category = document.createElement('p');
   category.className = 'app-row-sub';
@@ -115,10 +188,14 @@ export function createAppGridCard(app: StoreApp): HTMLElement {
     ? `${app.category} · v${app.latestRelease.version}`
     : `${app.category} · No release yet`;
 
-  info.append(name, category);
+  info.append(titleLine, category);
   openTrigger.append(badge, info);
 
-  top.append(openTrigger, createGetButton(app));
+  const actions = document.createElement('div');
+  actions.className = 'app-row-actions';
+  actions.append(createShareButton(app, true), createGetButton(app));
+
+  top.append(openTrigger, actions);
 
   const tagline = document.createElement('p');
   tagline.className = 'store-card-tagline';

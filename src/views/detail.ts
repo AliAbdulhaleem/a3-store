@@ -1,4 +1,4 @@
-import { Check, Share2 } from 'lucide';
+import { Check, Copy } from 'lucide';
 import {
   assetUrl,
   formatBytes,
@@ -7,9 +7,10 @@ import {
   type StoreApp,
 } from '../data/catalog.ts';
 import { navigate, type Route } from '../router.ts';
-import { createGetButton } from '../components/appCard.ts';
+import { createGetButton, createShareButton, createUpdateBadge } from '../components/appCard.ts';
 import { createMobileTopBar } from '../components/chrome.ts';
 import { createAppBadge, lucideIcon } from '../components/icon.ts';
+import { createQrCodeImage } from '../components/qr.ts';
 
 const BACK_INFO: Record<StoreApp['type'], { label: string; route: Route }> = {
   android: { label: 'Apps', route: { name: 'apps' } },
@@ -18,14 +19,40 @@ const BACK_INFO: Record<StoreApp['type'], { label: string; route: Route }> = {
 };
 
 const INSTALL_GUIDE: Record<InstallMethod, string> = {
-  apk: 'Download the APK and tap to install. Android may ask you to allow installs from your browser once.',
+  apk: 'Download the APK and tap it to install. Allow installs from your browser when prompted, or track updates automatically with Obtainium using the tag filter below.',
   unpacked:
-    'Unzip the archive, open chrome://extensions (or brave://extensions), enable Developer mode, and choose Load unpacked.',
+    'Unzip the archive, open chrome://extensions (or brave://extensions), enable Developer mode, and choose Load unpacked. Updates are installed manually by repeating this step.',
   userscript:
     'Install a userscript manager such as Tampermonkey, then open the downloaded script to add it.',
-  exe: 'Run the downloaded installer. For unsigned builds, Windows SmartScreen lets you verify the SHA-256 checksum first.',
-  zip: 'Extract the ZIP archive to a folder of your choice and run the executable inside.',
+  exe: 'Unsigned installers may trigger Windows SmartScreen. Verify the SHA-256 checksum below first, then choose More info → Run anyway if you trust the build.',
+  zip: 'Extract the ZIP archive to a folder of your choice, verify the SHA-256 checksum if desired, and run the executable inside.',
 };
+
+function createCopyChip(label: string, textToCopy: string): HTMLButtonElement {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'copy-chip-btn';
+  btn.setAttribute('aria-label', label);
+
+  const icon = lucideIcon(Copy, 14);
+  const text = document.createElement('span');
+  text.textContent = 'Copy';
+  btn.append(icon, text);
+
+  btn.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(textToCopy);
+      btn.replaceChildren(lucideIcon(Check, 14), Object.assign(document.createElement('span'), { textContent: 'Copied' }));
+      window.setTimeout(() => {
+        btn.replaceChildren(lucideIcon(Copy, 14), Object.assign(document.createElement('span'), { textContent: 'Copy' }));
+      }, 1600);
+    } catch {
+      // Clipboard unavailable
+    }
+  });
+
+  return btn;
+}
 
 export function renderDetailView(id: string, apps: readonly StoreApp[]): HTMLElement {
   const container = document.createElement('div');
@@ -48,6 +75,10 @@ export function renderDetailView(id: string, apps: readonly StoreApp[]): HTMLEle
   }
 
   container.dataset.appType = app.type;
+  if (/^#[0-9a-fA-F]{6}$/.test(app.accent)) {
+    container.style.setProperty('--bloom-accent', app.accent);
+  }
+
   const back = BACK_INFO[app.type];
   const latest = app.latestRelease;
 
@@ -66,48 +97,50 @@ export function renderDetailView(id: string, apps: readonly StoreApp[]): HTMLEle
   const heroText = document.createElement('div');
   heroText.className = 'detail-hero-text';
 
+  const titleLine = document.createElement('div');
+  titleLine.className = 'app-row-title-line';
+
   const name = document.createElement('h1');
   name.className = 'detail-title';
   name.textContent = app.name;
+  titleLine.append(name);
+
+  const updateBadge = createUpdateBadge(app);
+  if (updateBadge) {
+    titleLine.append(updateBadge);
+  }
 
   const category = document.createElement('p');
   category.className = 'detail-category';
-  category.textContent = app.category;
+  category.textContent = `${app.category} · ${app.platforms.join(', ')}`;
 
   const actionRow = document.createElement('div');
   actionRow.className = 'detail-actions';
 
   const getBtn = createGetButton(app);
-
-  const shareBtn = document.createElement('button');
-  shareBtn.type = 'button';
-  shareBtn.className = 'icon-btn';
-  shareBtn.setAttribute('aria-label', `Share ${app.name}`);
-  shareBtn.append(lucideIcon(Share2, 18));
-  shareBtn.addEventListener('click', async () => {
-    const shareUrl = window.location.href;
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: `${app.name} — A³ Store`, url: shareUrl });
-        return;
-      } catch {
-        // Fall back to clipboard
-      }
-    }
-    try {
-      await navigator.clipboard.writeText(shareUrl);
-      shareBtn.replaceChildren(lucideIcon(Check, 18));
-      window.setTimeout(() => {
-        shareBtn.replaceChildren(lucideIcon(Share2, 18));
-      }, 1600);
-    } catch {
-      // Clipboard unavailable
-    }
-  });
+  const shareBtn = createShareButton(app, false);
 
   actionRow.append(getBtn, shareBtn);
-  heroText.append(name, category, actionRow);
+  heroText.append(titleLine, category, actionRow);
   hero.append(badge, heroText);
+
+  // Desktop QR code for Android apps
+  if (app.type === 'android' && latest) {
+    const qrCard = document.createElement('div');
+    qrCard.className = 'detail-qr desktop-only-qr';
+
+    const qrImg = createQrCodeImage(latest.asset.browser_download_url, {
+      size: 112,
+      label: `QR code to download ${app.name} APK`,
+    });
+
+    const qrCaption = document.createElement('span');
+    qrCaption.className = 'detail-qr-caption';
+    qrCaption.textContent = 'Scan on your phone';
+
+    qrCard.append(qrImg, qrCaption);
+    hero.append(qrCard);
+  }
 
   // Version / Size / Requires strip
   const stats = document.createElement('div');
@@ -186,19 +219,29 @@ export function renderDetailView(id: string, apps: readonly StoreApp[]): HTMLEle
   const verifyTitle = document.createElement('h2');
   verifyTitle.className = 'card-title';
   verifyTitle.textContent = 'Verify';
+
+  const hashRow = document.createElement('div');
+  hashRow.className = 'hash-row';
+
   const hashBox = document.createElement('code');
   hashBox.className = 'hash-code';
   hashBox.textContent = latest
     ? formatDigest(latest.asset.digest)
     : 'No release file to verify yet.';
+  hashRow.append(hashBox);
+
+  if (latest?.asset.digest) {
+    const rawHex = latest.asset.digest.replace(/^sha256:/, '');
+    hashRow.append(createCopyChip('Copy SHA-256 checksum', rawHex));
+  }
+
+  verifySec.append(verifyTitle, hashRow);
 
   if (latest) {
     const dlMeta = document.createElement('p');
     dlMeta.className = 'setting-note';
     dlMeta.textContent = `File: ${latest.asset.name} · ${latest.asset.download_count} downloads`;
-    verifySec.append(verifyTitle, hashBox, dlMeta);
-  } else {
-    verifySec.append(verifyTitle, hashBox);
+    verifySec.append(dlMeta);
   }
 
   const installTitle = document.createElement('h3');
@@ -208,6 +251,24 @@ export function renderDetailView(id: string, apps: readonly StoreApp[]): HTMLEle
   installCopy.className = 'detail-body';
   installCopy.textContent = INSTALL_GUIDE[app.install];
   verifySec.append(installTitle, installCopy);
+
+  if (latest && (app.install === 'exe' || app.install === 'zip')) {
+    const cmd = `Get-FileHash "${latest.asset.name}" -Algorithm SHA256`;
+    const cmdRow = document.createElement('div');
+    cmdRow.className = 'hash-row';
+    const cmdCode = document.createElement('code');
+    cmdCode.className = 'hash-code';
+    cmdCode.textContent = cmd;
+    cmdRow.append(cmdCode, createCopyChip('Copy PowerShell verify command', cmd));
+    verifySec.append(cmdRow);
+  }
+
+  if (app.type === 'android') {
+    const tip = document.createElement('p');
+    tip.className = 'setting-note';
+    tip.textContent = `Obtainium tag filter: ^${app.id}@`;
+    verifySec.append(tip);
+  }
 
   // Older versions
   const olderSec = document.createElement('section');

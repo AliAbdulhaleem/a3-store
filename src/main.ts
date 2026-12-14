@@ -71,6 +71,39 @@ function createErrorView(message: string, onRetry: () => void): HTMLElement {
   return card;
 }
 
+function updateDocumentTitle(route: Route, apps: readonly StoreApp[]): void {
+  switch (route.name) {
+    case 'today':
+      document.title = 'A³ Store';
+      break;
+    case 'apps':
+      document.title = 'Apps — A³ Store';
+      break;
+    case 'extensions':
+      document.title = 'Extensions — A³ Store';
+      break;
+    case 'programs':
+      document.title = 'Programs — A³ Store';
+      break;
+    case 'search':
+      document.title = route.query?.trim()
+        ? `Search: ${route.query.trim()} — A³ Store`
+        : 'Search — A³ Store';
+      break;
+    case 'settings':
+      document.title = 'Settings — A³ Store';
+      break;
+    case 'about':
+      document.title = 'About & Privacy — A³ Store';
+      break;
+    case 'app': {
+      const matched = apps.find((a) => a.id === route.id);
+      document.title = matched ? `${matched.name} — A³ Store` : 'Not Found — A³ Store';
+      break;
+    }
+  }
+}
+
 function mountApp(): void {
   const root = document.getElementById('app');
   if (!root) return;
@@ -99,6 +132,7 @@ function mountApp(): void {
 
   const renderCurrentRoute = (): void => {
     const route = currentRoute;
+    updateDocumentTitle(route, apps);
 
     if (route.name === 'settings') {
       main.replaceChildren(
@@ -135,16 +169,25 @@ function mountApp(): void {
         view = renderTodayView(apps);
         break;
       case 'apps':
-        view = renderCatalogView('android', apps);
+        view = renderCatalogView('android', apps, {
+          category: route.category,
+          sort: route.sort,
+        });
         break;
       case 'extensions':
-        view = renderCatalogView('extension', apps);
+        view = renderCatalogView('extension', apps, {
+          category: route.category,
+          sort: route.sort,
+        });
         break;
       case 'programs':
-        view = renderCatalogView('program', apps);
+        view = renderCatalogView('program', apps, {
+          category: route.category,
+          sort: route.sort,
+        });
         break;
       case 'search':
-        view = renderSearchView(apps);
+        view = renderSearchView(apps, route.query ?? '');
         break;
       case 'app': {
         const matched = apps.find((a) => a.id === route.id);

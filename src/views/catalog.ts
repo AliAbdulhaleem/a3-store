@@ -1,4 +1,5 @@
 import type { AppType, StoreApp } from '../data/catalog.ts';
+import { replaceRouteHash } from '../router.ts';
 import { createAppGridCard } from '../components/appCard.ts';
 import { createMobileTopBar } from '../components/chrome.ts';
 
@@ -10,15 +11,26 @@ const SECTION_TITLE: Record<AppType, string> = {
   program: 'Programs',
 };
 
-export function renderCatalogView(type: AppType, apps: readonly StoreApp[]): HTMLElement {
+const ROUTE_NAME: Record<AppType, 'apps' | 'extensions' | 'programs'> = {
+  android: 'apps',
+  extension: 'extensions',
+  program: 'programs',
+};
+
+export function renderCatalogView(
+  type: AppType,
+  apps: readonly StoreApp[],
+  initial?: { category?: string; sort?: SortMode }
+): HTMLElement {
   const container = document.createElement('div');
   container.className = 'view view-catalog';
 
   const filteredByType = apps.filter((a) => a.type === type);
   const categories = ['All', ...new Set(filteredByType.map((a) => a.category))];
 
-  let activeCategory = 'All';
-  let sortMode: SortMode = 'newest';
+  let activeCategory =
+    initial?.category && categories.includes(initial.category) ? initial.category : 'All';
+  let sortMode: SortMode = initial?.sort === 'name' ? 'name' : 'newest';
 
   container.append(createMobileTopBar({ title: SECTION_TITLE[type] }));
 
@@ -45,6 +57,14 @@ export function renderCatalogView(type: AppType, apps: readonly StoreApp[]): HTM
 
   const grid = document.createElement('div');
   grid.className = 'cards-grid';
+
+  const syncUrl = (): void => {
+    replaceRouteHash({
+      name: ROUTE_NAME[type],
+      category: activeCategory,
+      sort: sortMode,
+    });
+  };
 
   const renderList = (): void => {
     const visible = filteredByType
@@ -81,6 +101,7 @@ export function renderCatalogView(type: AppType, apps: readonly StoreApp[]): HTM
       for (const btn of chipButtons) {
         btn.setAttribute('aria-pressed', String(btn === chip));
       }
+      syncUrl();
       renderList();
     });
     chipButtons.push(chip);
@@ -104,6 +125,7 @@ export function renderCatalogView(type: AppType, apps: readonly StoreApp[]): HTM
       for (const b of sortButtons) {
         b.setAttribute('aria-pressed', String(b === btn));
       }
+      syncUrl();
       renderList();
     });
     sortButtons.push(btn);
